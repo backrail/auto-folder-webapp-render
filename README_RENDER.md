@@ -1,21 +1,15 @@
-# Auto Folder Web App — Render Deploy
+# Render Deploy Notes
 
 ## Build
-```
 pip install -r requirements.txt
-```
 
-## Run (Render)
-```
+## Start
 gunicorn app:app --bind 0.0.0.0:$PORT --timeout 120
-```
 
 ## Health check
-- Path: `/healthz` returns `200 ok`
+/healthz -> 200
 
-## iFrame embed
-The app sets headers to allow embedding from `https://kaeruhakaeru.com`:
-- `Content-Security-Policy: frame-ancestors https://kaeruhakaeru.com https://*.kaeruhakaeru.com`
-- `X-Frame-Options: ALLOW-FROM https://kaeruhakaeru.com` (legacy/optional)
-
-Adjust these if your blog domain differs.
+## Embedding
+Uses a global `@app.after_request` hook to set:
+- Content-Security-Policy: frame-ancestors https://kaeruhakaeru.com https://*.kaeruhakaeru.com
+You can override via env: FRAME_ANCESTORS

@@ -1,9 +1,28 @@
 import os
-from flask import Flask, make_response, render_template, request, send_file
+from flask import Flask, render_template, request, send_file
 import io, zipfile
 from datetime import datetime
 
 app = Flask(__name__)
+
+@app.after_request
+def _add_embed_headers(resp):
+    # Allow embedding from blog domain(s) via CSP.
+    csp_value = os.environ.get(
+        "FRAME_ANCESTORS",
+        "frame-ancestors https://kaeruhakaeru.com https://*.kaeruhakaeru.com"
+    )
+    existing = resp.headers.get("Content-Security-Policy")
+    if existing:
+        if "frame-ancestors" not in existing:
+            resp.headers["Content-Security-Policy"] = existing + "; " + csp_value
+    else:
+        resp.headers["Content-Security-Policy"] = csp_value
+    # Remove X-Frame-Options if present to avoid conflicts (CSP is authoritative)
+    if resp.headers.get("X-Frame-Options"):
+        resp.headers.pop("X-Frame-Options", None)
+    return resp
+
 app.secret_key = os.environ.get('SECRET_KEY', 'dev-secret-change-me')
 
 IROHA = ["イ","ロ","ハ","ニ","ホ","ヘ","ト","チ","リ","ヌ","ル","ヲ","ワ","カ","ヨ","タ","レ","ソ","ツ","ネ","ナ","ラ","ム","ウ","ヰ","ノ","オ","ク","ヤ","マ","ケ","フ","コ","エ","テ","ア","サ","キ","ユ","メ","ミ","シ","ヱ","ヒ","モ","セ","ス"]
@@ -117,10 +136,7 @@ def index():
         filename = f"folders_{ts}.zip"
         return send_file(mem, as_attachment=True, download_name=filename, mimetype="application/zip")
     else:
-        resp = make_response(render_template("index.html"))
-resp.headers['X-Frame-Options'] = 'ALLOW-FROM https://kaeruhakaeru.com'
-resp.headers['Content-Security-Policy'] = 'frame-ancestors https://kaeruhakaeru.com https://*.kaeruhakaeru.com'
-return resp
+        return render_template("index.html")
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8000, debug=True)
@@ -128,3 +144,7 @@ if __name__ == "__main__":
 @app.get('/healthz')
 def healthz():
     return 'ok', 200
+
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=8000, debug=True)
